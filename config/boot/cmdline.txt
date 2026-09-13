@@ -1,1 +1,1 @@
-root=/dev/mmcblk0p2 rw rootwait console=serial0,115200 console=tty3 usbhid.mousepoll=8 audit=0
+root=PARTUUID=@ROOT_PARTUUID@ rw rootwait console=tty3 quiet splash plymouth.ignore-serial-consoles loglevel=3 vt.global_cursor_default=0 fsck.repair=yes usbhid.mousepoll=8 audit=0
