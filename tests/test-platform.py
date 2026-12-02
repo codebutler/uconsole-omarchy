@@ -33,44 +33,13 @@ class PlatformTests(unittest.TestCase):
                 mock.call(["omarchy-toggle", "suspend-off", "on"], check=True),
             ])
 
-    def test_sddm_power_controls_preserve_theme_and_survive_refresh(self):
-        module = runpy.run_path(str(PLATFORM / "usr/bin/uconsole-configure-omarchy-display"))
-        main = module["main"]
-        main.__globals__.update(ROOT=self.root, BACKUPS=self.root / "backups",
-                               RESOURCES=PLATFORM / "usr/share/uconsole/omarchy",
-                               SDDM_THEME=self.root / "installed/Main.qml")
-        themes = [self.root / "default/sddm/omarchy/Main.qml", self.root / "installed/Main.qml"]
-        original = '''import QtQuick 2.0
-Rectangle {
-  color: "#123456"
-  TextInput {
-          id: password
-  }
-  Component.onCompleted: password.forceActiveFocus()
-}
-'''
-        for theme in themes:
-            theme.parent.mkdir(parents=True)
-            theme.write_text(original)
-        main()
-        first = themes[0].read_text()
-        main()
-        self.assertEqual(themes[0].read_text(), first)
-        self.assertEqual(themes[1].read_text(), first)
-        self.assertIn('color: "#123456"', first)
-        self.assertIn('cancelPower.forceActiveFocus()', first)
-        self.assertIn('Keys.onEscapePressed: root.cancelPowerRequest()', first)
-        self.assertIn('enabled: sddm.canReboot', first)
-        self.assertIn('enabled: sddm.canPowerOff', first)
-        self.assertEqual(first.count('sddm.reboot()'), 1)
-        self.assertEqual(first.count('sddm.powerOff()'), 1)
-        self.assertNotIn('sddm.suspend()', first)
-        themes[1].write_text(original)  # Simulate refreshing the installed theme.
-        main()
-        self.assertEqual(themes[1].read_text(), first)
-        themes[0].write_text('unknown upstream layout')
-        with self.assertRaises(RuntimeError):
-            main()
+    def test_greetd_wrapper_applies_dsi2_rotation(self):
+        lua = (PLATFORM / "usr/share/uconsole/omarchy/uconsole-greeter.lua").read_text()
+        self.assertIn('dofile("/usr/share/omarchy/default/splash/greeter.lua")', lua)
+        self.assertIn('output = "DSI-2"', lua)
+        self.assertIn('transform = 3', lua)
+        wrapper = (PLATFORM / "usr/share/uconsole/omarchy/uconsole-greeter").read_text()
+        self.assertIn('/usr/share/uconsole/omarchy/uconsole-greeter.lua', wrapper)
 
     def test_plymouth_progress_without_unlock_is_idempotent_and_fail_closed(self):
         module = runpy.run_path(str(PLATFORM / "usr/lib/uconsole/plymouth-progress"))
@@ -100,8 +69,7 @@ Rectangle {
         dropin = (PLATFORM / "etc/systemd/system/plymouth-quit.service.d/retain-splash.conf").read_text()
         self.assertIn("ExecStart=\nExecStart=-/usr/bin/plymouth quit --retain-splash", dropin)
         self.assertNotIn("Conflicts=", dropin)
-        self.assertIn("xwayland = { enabled = false }", (PLATFORM / "usr/share/uconsole/omarchy/sddm-hyprland.lua").read_text())
-        self.assertIn("After=plymouth-quit-wait.service", (PLATFORM / "etc/systemd/system/sddm.service.d/plymouth.conf").read_text())
+        self.assertIn("After=plymouth-quit-wait.service", (PLATFORM / "etc/systemd/system/greetd.service.d/plymouth.conf").read_text())
 
     def test_openterface_is_pinned_packaged_and_device_scoped(self):
         package = ROOT / "packages/openterfaceqt"
@@ -267,51 +235,33 @@ Rectangle {
 
     def run_script(self, name):
         script = (PLATFORM / "usr/bin" / name).read_text()
-        for prefix in ("/var/lib", "/usr/share", "/usr/local/share"):
+        for prefix in ("/etc/greetd", "/var/lib", "/usr/share", "/usr/local/share"):
             script = script.replace(prefix, str(self.root) + prefix)
         script = script.replace("id alarm >/dev/null", "true")
-        script = script.replace("install -d -o sddm -g sddm", "install -d")
-        script = script.replace('chown sddm:sddm "${state_file}"', "true")
-        return subprocess.run(["bash", "-s"], input=script, text=True, capture_output=True)
+        mock_login = (
+            f"omarchy-system-login() {{ mkdir -p {self.root}/etc/greetd; "
+            f"printf '[default_session]\ncommand = \"{self.root}/usr/share/omarchy/default/splash/greeter $1\"\n' "
+            f"> {self.root}/etc/greetd/config.toml; }}\n"
+        )
+        return subprocess.run(["bash", "-s"], input=mock_login + script, text=True, capture_output=True)
 
     def state(self, text=None):
-        state = self.root / "var/lib/sddm/state.conf"
+        state = self.root / "etc/greetd/config.toml"
         if text is not None:
             state.parent.mkdir(parents=True, exist_ok=True)
             state.write_text(text)
         return state
 
-    def session(self):
-        session = self.root / "usr/share/wayland-sessions/hyprland-uwsm.desktop"
-        session.parent.mkdir(parents=True)
-        session.touch()
-        return session
-
-    def test_first_login_has_a_username(self):
-        session = self.session()
+    def test_first_login_configures_greetd_wrapper(self):
         result = self.run_script("uconsole-initialize-login")
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("User=alarm\n", self.state().read_text())
-        self.assertIn(f"Session={session}\n", self.state().read_text())
-        self.assertEqual(self.state().stat().st_mode & 0o777, 0o600)
+        self.assertIn("/usr/share/uconsole/omarchy/uconsole-greeter", self.state().read_text())
 
-    def test_existing_login_selection_is_preserved(self):
-        original = "[Last]\nUser=another-user\nSession=custom.desktop\n"
+    def test_existing_greetd_wrapper_is_preserved(self):
+        original = '[default_session]\ncommand = "/usr/share/uconsole/omarchy/uconsole-greeter custom"\n'
         self.state(original)
         self.assertEqual(self.run_script("uconsole-initialize-login").returncode, 0)
         self.assertEqual(self.state().read_text(), original)
-
-    def test_empty_username_is_repaired_with_backup(self):
-        self.session()
-        original = "[Last]\nUser=\n"
-        self.state(original)
-        self.assertEqual(self.run_script("uconsole-initialize-login").returncode, 0)
-        self.assertIn("User=alarm", self.state().read_text())
-        self.assertEqual(Path(str(self.state()) + ".before-uconsole-init").read_text(), original)
-
-    def test_missing_session_is_not_written(self):
-        self.assertNotEqual(self.run_script("uconsole-initialize-login").returncode, 0)
-        self.assertFalse(self.state().exists())
 
     def update_script(self, contents):
         script = self.root / "usr/share/omarchy/bin/omarchy-update-system-pkgs"
