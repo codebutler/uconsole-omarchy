@@ -50,7 +50,7 @@ build_one uconsole-aiov2-ctl
   ffmpeg gstreamer gst-plugins-base gst-plugins-good libpulse libusb v4l-utils \
   libjpeg-turbo libgudev libglvnd libxkbcommon wayland zlib libx11 libxrandr \
   libxrender libxi libxv libxcb xcb-util-cursor tesseract leptonica
-build_one openterfaceqt
+#build_one openterfaceqt
 
 install -d "${REPO_OUT}"
 find "${BUILD_ROOT}" -maxdepth 2 -name '*.pkg.tar.*' ! -name '*.sig' -exec cp -f {} "${REPO_OUT}/" \;

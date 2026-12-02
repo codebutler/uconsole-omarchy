@@ -1,0 +1,2 @@
+#!/bin/bash
+exec sed 's|/usr/share/omarchy/default/splash/greeter.lua|/usr/share/uconsole/omarchy/uconsole-greeter.lua|' /usr/share/omarchy/default/splash/greeter | bash -s -- "$@"

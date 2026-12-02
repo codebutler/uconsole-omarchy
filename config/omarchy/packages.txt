@@ -110,7 +110,7 @@ raspberrypi-utils
 ripgrep
 rtkit
 ruby
-sddm
+greetd
 slurp
 socat
 starship
@@ -136,7 +136,6 @@ unzip
 upower
 usage
 uwsm
-vi
 vulkan-broadcom
 wf-recorder
 whois
