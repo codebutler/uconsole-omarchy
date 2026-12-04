@@ -1,15 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
-state_file=/var/lib/sddm/state.conf
-if [[ -f "${state_file}" ]] && grep -qE '^User=.+$' "${state_file}"; then
+config_file=/etc/greetd/config.toml
+if [[ -f "${config_file}" ]] && grep -q 'uconsole-greeter' "${config_file}"; then
   exit 0
 fi
 id alarm >/dev/null
-install -d -o sddm -g sddm -m0750 /var/lib/sddm
-session_file=/usr/local/share/wayland-sessions/omarchy.desktop
-[[ -f "${session_file}" ]] || session_file=/usr/share/wayland-sessions/hyprland-uwsm.desktop
-[[ -f "${session_file}" ]]
-[[ ! -f "${state_file}" ]] || cp -a "${state_file}" "${state_file}.before-uconsole-init"
-printf '[Last]\nUser=alarm\nSession=%s\n' "${session_file}" > "${state_file}"
-chown sddm:sddm "${state_file}"
-chmod 0600 "${state_file}"
+[[ ! -f "${config_file}" ]] || cp -a "${config_file}" "${config_file}.before-uconsole-init"
+omarchy-system-login alarm
+tmp_file="${config_file}.tmp"
+sed 's|/usr/share/omarchy/default/splash/greeter|/usr/share/uconsole/omarchy/uconsole-greeter|g' "${config_file}" > "${tmp_file}"
+mv "${tmp_file}" "${config_file}"

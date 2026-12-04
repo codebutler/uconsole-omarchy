@@ -1,6 +1,6 @@
 [Unit]
 Description=Initialize the first Omarchy graphical login user
-Before=sddm.service
+Before=greetd.service
 
 [Service]
 Type=oneshot
