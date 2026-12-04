@@ -133,7 +133,7 @@ class PlatformTests(unittest.TestCase):
 
     def test_builtin_keyboard_swaps_left_alt_and_super_only(self):
         config = (PLATFORM / "usr/share/uconsole/omarchy/bindings.lua").read_text()
-        self.assertIn('hl.device({ name = "clockworkpi-uconsole-keyboard",\n'
+        self.assertIn('hl.device({ name = "clockwork-uconsole-keyboard",\n'
                       '            kb_options = "compose:caps,shift:both_capslock_cancel,altwin:swap_lalt_lwin" })', config)
         self.assertEqual(config.count("altwin:swap_lalt_lwin"), 1)
         self.assertIn('name = "uconsole-gamepad-keys", kb_file =', config)
