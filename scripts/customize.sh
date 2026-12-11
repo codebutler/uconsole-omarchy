@@ -67,7 +67,7 @@ log "Install uConsole hardware and application packages"
 rm -f /var/cache/pacman/pkg/uconsole-*.pkg.tar.*
 rm -f /var/cache/pacman/pkg/openterfaceqt-*.pkg.tar.*
 "${PAC[@]}" -S --needed --noconfirm \
-  uconsole-modules-linux-rpi uconsole-platform uconsole-aiov2-ctl openterfaceqt
+  uconsole-modules-linux-rpi uconsole-platform uconsole-aiov2-ctl
 
 log "Configure locale, clock, hostname, and the initial user"
 ln -sf "/usr/share/zoneinfo/${TIMEZONE}" /etc/localtime
@@ -116,7 +116,7 @@ systemctl mask systemd-networkd.service systemd-networkd.socket \
   systemd-networkd-wait-online.service systemd-timesyncd.service
 systemctl enable NetworkManager.service NetworkManager-wait-online.service chronyd.service
 systemctl enable bluetooth.service cups.service avahi-daemon.service systemd-resolved.service
-systemctl enable sddm.service tailscaled.service
+systemctl enable greetd.service tailscaled.service
 systemctl enable uconsole-initialize-login.service
 systemctl enable uconsole-resize-rootfs.service uconsole-speaker-amp.service \
   uconsole-wifi-watchdog.timer uconsole-gamepad-keys.service
