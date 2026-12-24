@@ -14,6 +14,8 @@ UC_HOSTNAME="${UC_HOSTNAME:-uconsole}"
 TIMEZONE="${TIMEZONE:-America/New_York}"
 LOCALE="${LOCALE:-en_US.UTF-8}"
 TARBALL_URL="${TARBALL_URL:-http://os.archlinuxarm.org/os/ArchLinuxARM-rpi-aarch64-latest.tar.gz}"
+# Optional space-separated Arch Linux ARM mirrors to try before the default one.
+ALARM_MIRRORS="${ALARM_MIRRORS:-}"
 OMARCHY_REPO="${OMARCHY_REPO:-https://pkgs.omarchy.org/edge/aarch64}"
 OUT_DIR="${OUT_DIR:-${SCRIPT_DIR}/out}"
 CACHE_DIR="${CACHE_DIR:-${SCRIPT_DIR}/cache}"
@@ -76,6 +78,20 @@ mount_and_extract() {
   bsdtar -xpf "${TARBALL_PATH}" -C "${ROOT_MNT}"
 }
 
+add_preferred_mirrors() {
+  local mirrorlist="$1" preferred="" mirror
+  [[ -n "${ALARM_MIRRORS}" ]] || return 0
+  for mirror in ${ALARM_MIRRORS}; do
+    [[ "${mirror}" =~ ^https?://[^[:space:]]+$ ]] || die "invalid mirror in ALARM_MIRRORS: ${mirror}"
+    # $arch and $repo are pacman variables, not shell variables.
+    preferred+="Server = ${mirror%/}/\$arch/\$repo"$'\n'
+  done
+  log "trying preferred package mirrors first: ${ALARM_MIRRORS}"
+  { printf '%s' "${preferred}"; cat "${mirrorlist}"; } > "${mirrorlist}.new"
+  cat "${mirrorlist}.new" > "${mirrorlist}"
+  rm -f "${mirrorlist}.new"
+}
+
 mount_chroot_filesystems() {
   # Keep pacman's construction-time cache outside the image.  The Omarchy
   # transaction downloads roughly 1.6 GiB before its free-space check; those
@@ -90,6 +106,7 @@ mount_chroot_filesystems() {
   mount --make-rprivate "${ROOT_MNT}/dev"
   push_cleanup "umount -Rl '${ROOT_MNT}/proc' '${ROOT_MNT}/sys' '${ROOT_MNT}/dev' '${ROOT_MNT}/var/cache/pacman/pkg' 2>/dev/null || true"
   cp --remove-destination /etc/resolv.conf "${ROOT_MNT}/etc/resolv.conf"
+  add_preferred_mirrors "${ROOT_MNT}/etc/pacman.d/mirrorlist"
 }
 
 prepare_sources() {

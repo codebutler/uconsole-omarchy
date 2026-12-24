@@ -101,6 +101,7 @@ for required in panel-cwu50 ocp8178_bl i2c-bcm2708 i2c-gpio i2c-brcmstb axp20x-i
 done
 
 grep -Fq 'plymouth quit --retain-splash' "${mount_dir}/etc/systemd/system/plymouth-quit.service.d/retain-splash.conf"
+# shellcheck disable=SC2016  # expanded by the shell inside the image
 in_image bash -euc '
   check_dir=$(mktemp -d /tmp/uconsole-initramfs-check.XXXXXX)
   cd "$check_dir"
