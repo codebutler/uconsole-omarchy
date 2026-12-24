@@ -27,6 +27,9 @@ sha256sums=('a3f00b587c6008c9b343671ca074c972d92f935cd3793af7405840877191303b'
 prepare() {
   patch -d "Openterface_QT-${_commit}" -p1 < "${srcdir}/prefer-wayland.patch"
   patch -d "Openterface_QT-${_commit}" -p1 < "${srcdir}/system-theme.patch"
+  # Qt 6.11 makes QList::append({..}) ambiguous; name the type explicitly.
+  sed -i 's/candidates\.append({/candidates.append(Candidate{/' \
+    "Openterface_QT-${_commit}/video/firmware/FirmwareNetworkClient.cpp"
 }
 
 build() {
