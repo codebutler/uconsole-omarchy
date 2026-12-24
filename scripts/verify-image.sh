@@ -51,6 +51,9 @@ done
 grep -Fq '/usr/share/uconsole/omarchy/uconsole-greeter alarm' "${mount_dir}/etc/greetd/config.toml"
 [[ -x "${mount_dir}/usr/share/uconsole/omarchy/uconsole-greeter" ]]
 [[ -f "${mount_dir}/usr/share/uconsole/omarchy/uconsole-greeter.lua" ]]
+in_image systemctl is-enabled uconsole-power-policy.service >/dev/null
+[[ -x "${mount_dir}/etc/NetworkManager/dispatcher.d/20-chrony-onoffline" ]]
+in_image pacman -Q ttf-dejavu >/dev/null
 [[ -x "${mount_dir}/usr/bin/uconsole-prepare-kernel-update" ]]
 [[ -f "${mount_dir}/usr/share/uconsole/kernel-package/PKGBUILD" ]]
 in_image grep -Fq '/usr/bin/uconsole-prepare-kernel-update' /usr/bin/omarchy-update-system-pkgs

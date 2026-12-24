@@ -1,0 +1,11 @@
+[Unit]
+Description=Reapply the uConsole charging limit after the battery driver has loaded
+# The udev rule can run while the driver is still probing, and lose to its default.
+After=multi-user.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/uconsole-apply-power-policy
+
+[Install]
+WantedBy=graphical.target
