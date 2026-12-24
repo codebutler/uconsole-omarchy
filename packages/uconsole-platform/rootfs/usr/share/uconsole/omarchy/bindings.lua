@@ -1,8 +1,11 @@
 -- The built-in keyboard firmware emits Left Super for Fn+Left Alt.
 -- Swap those two keys so window-manager shortcuts do not require Fn.
 -- Keep Omarchy's Compose/Caps defaults; do not change external keyboards.
-hl.device({ name = "clockwork-uconsole-keyboard",
-            kb_options = "compose:caps,shift:both_capslock_cancel,altwin:swap_lalt_lwin" })
+-- The keyboard reports either name depending on its firmware.
+for _, name in ipairs({ "clockwork-uconsole-keyboard", "clockworkpi-uconsole-keyboard" }) do
+  hl.device({ name = name,
+              kb_options = "compose:caps,shift:both_capslock_cancel,altwin:swap_lalt_lwin" })
+end
 
 -- Face buttons are mirrored to evdev F13-F16 by uconsole-gamepad-keys.
 -- Explicit symbols avoid Hyprland's Lua code:N/NoSymbol matching bug.

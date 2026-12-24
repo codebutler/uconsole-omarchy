@@ -14,10 +14,12 @@ local function evaluate(source, expected, gdk)
     },
   }
   assert(load(source, path, "t", context))()
-  assert(monitors[1].output == "DSI-1")
-  assert(monitors[1].scale == expected, "panel scale must follow Omarchy's saved value")
-  assert(monitors[1].transform == 3, "rotation must survive scale changes")
-  assert(monitors[2].output == "" and monitors[2].scale == "auto")
+  for i, output in ipairs({ "DSI-1", "DSI-2" }) do
+    assert(monitors[i].output == output)
+    assert(monitors[i].scale == expected, "panel scale must follow Omarchy's saved value")
+    assert(monitors[i].transform == 3, "rotation must survive scale changes")
+  end
+  assert(monitors[3].output == "" and monitors[3].scale == "auto")
   assert(env.GDK_SCALE == tostring(gdk))
 end
 
