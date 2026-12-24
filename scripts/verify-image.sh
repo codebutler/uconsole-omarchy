@@ -34,14 +34,14 @@ grep -q "PARTUUID=${boot_id}" "${mount_dir}/etc/fstab"
 
 in_image() { chroot "${mount_dir}" "$@"; }
 
-for pkg in linux-rpi uconsole-modules-linux-rpi uconsole-platform uconsole-aiov2-ctl omarchy quickshell greetd uwsm pipewire-audio pipewire-alsa pipewire-pulse wireplumber rtkit xdg-desktop-portal-xapp; do
+for pkg in linux-rpi uconsole-modules-linux-rpi uconsole-platform uconsole-aiov2-ctl openterfaceqt omarchy quickshell greetd uwsm pipewire-audio pipewire-alsa pipewire-pulse wireplumber rtkit xdg-desktop-portal-xapp; do
   in_image pacman -Q "${pkg}" >/dev/null
 done
-#in_image test -x /usr/bin/openterfaceQT
-#in_image pacman -Qo /usr/bin/openterfaceQT | grep -q openterfaceqt
-#in_image test ! -e /opt/openterfaceqt
-#in_image test -f /usr/share/applications/com.openterface.openterfaceQT.desktop
-#in_image test -f /usr/lib/udev/rules.d/70-openterfaceqt.rules
+in_image test -x /usr/bin/openterfaceQT
+in_image pacman -Qo /usr/bin/openterfaceQT | grep -q openterfaceqt
+in_image test ! -e /opt/openterfaceqt
+in_image test -f /usr/share/applications/com.openterface.openterfaceQT.desktop
+in_image test -f /usr/lib/udev/rules.d/70-openterfaceqt.rules
 for pkg in linux-rpi-headers linux-aarch64 uboot-raspberrypi; do
   if in_image pacman -Q "${pkg}" >/dev/null 2>&1; then
     echo "image contains build-only or conflicting package: ${pkg}" >&2
@@ -53,10 +53,12 @@ grep -Fq '/usr/share/uconsole/omarchy/uconsole-greeter alarm' "${mount_dir}/etc/
 [[ -f "${mount_dir}/usr/share/uconsole/omarchy/uconsole-greeter.lua" ]]
 [[ -x "${mount_dir}/usr/bin/uconsole-prepare-kernel-update" ]]
 [[ -f "${mount_dir}/usr/share/uconsole/kernel-package/PKGBUILD" ]]
-grep -Fq '/usr/bin/uconsole-prepare-kernel-update' "${mount_dir}/usr/share/omarchy/bin/omarchy-update-system-pkgs"
+in_image grep -Fq '/usr/bin/uconsole-prepare-kernel-update' /usr/bin/omarchy-update-system-pkgs
 grep -Fq 'tag = "-floating-window"' "${mount_dir}/home/alarm/.config/hypr/looknfeel.lua"
 grep -Fq 'panel.height -' "${mount_dir}/usr/share/omarchy/shell/plugins/image-picker/ImagePicker.qml"
-grep -Fq 'font=JetBrainsMono Nerd Font:size=10' "${mount_dir}/usr/share/omarchy/default/foot/screensaver.ini"
+# Omarchy 4.6 no longer ships a foot screensaver configuration.
+screensaver="${mount_dir}/usr/share/omarchy/default/foot/screensaver.ini"
+[[ ! -e "${screensaver}" ]] || grep -Fq 'font=JetBrainsMono Nerd Font:size=10' "${screensaver}"
 grep -qx 'uconsole' "${mount_dir}/home/alarm/.local/state/omarchy/current/theme.name"
 [[ -f "${mount_dir}/home/alarm/.local/state/omarchy/toggles/suspend-off" ]]
 grep -Fq '#ff6b1a' "${mount_dir}/home/alarm/.local/state/omarchy/current/theme/colors.toml"
@@ -65,7 +67,7 @@ in_image test -f /usr/share/icons/Papirus-Dark-Deeporange/48x48/places/folder.sv
 grep -qx 'CriticalPowerAction=PowerOff' "${mount_dir}/etc/UPower/UPower.conf.d/90-uconsole.conf"
 grep -Fq 'ATTR{constant_charge_current_max}="1500000", ATTR{constant_charge_current}="1500000"' "${mount_dir}/usr/lib/udev/rules.d/90-uconsole-charging.rules"
 grep -Fq 'org.freedesktop.impl.portal.Settings=xapp;gtk' "${mount_dir}/etc/xdg/xdg-desktop-portal/hyprland-portals.conf"
-grep -Fq '/usr/bin/uconsole-sync-gtk-theme' "${mount_dir}/usr/share/omarchy/bin/omarchy-theme-set-gnome"
+in_image grep -Fq '/usr/bin/uconsole-sync-gtk-theme' /usr/bin/omarchy-theme-set-gnome
 [[ -L "${mount_dir}/usr/lib/systemd/user/graphical-session.target.wants/uconsole-theme-sync.service" ]]
 grep -qx 'FONT=ter-128n' "${mount_dir}/etc/vconsole.conf"
 grep -Fq '/usr/share/uconsole/omarchy/bindings.lua' "${mount_dir}/home/alarm/.config/hypr/bindings.lua"

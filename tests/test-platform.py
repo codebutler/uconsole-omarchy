@@ -208,7 +208,7 @@ class PlatformTests(unittest.TestCase):
                                 RESOURCES=PLATFORM / "usr/share/uconsole/omarchy")
         path = self.root / "usr/share/omarchy/bin/omarchy-theme-set-gnome"
         path.parent.mkdir(parents=True)
-        path.write_text('#!/bin/bash\ngsettings set example color-scheme prefer-dark\n# Change gnome icon theme color\n')
+        path.write_text('#!/bin/bash\ngsettings set example color-scheme prefer-dark\n# Every theme uses the Adwaita icons, which GTK brings along.\n')
         for _ in range(2):
             main()
         self.assertEqual(path.read_text().count("/usr/bin/uconsole-sync-gtk-theme"), 1)

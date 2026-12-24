@@ -25,10 +25,10 @@ def adapt(path, replacements, backup_name=None):
 
 
 def main():
-#    gnome_theme = ROOT / "bin/omarchy-theme-set-gnome"
-#    if gnome_theme.exists():
-#        adapt(gnome_theme, [("# Change gnome icon theme color\n",
-#                            "/usr/bin/uconsole-sync-gtk-theme\n\n# Change gnome icon theme color\n")])
+    gnome_theme = ROOT / "bin/omarchy-theme-set-gnome"
+    if gnome_theme.exists():
+        anchor = "# Every theme uses the Adwaita icons, which GTK brings along.\n"
+        adapt(gnome_theme, [(anchor, "/usr/bin/uconsole-sync-gtk-theme\n\n" + anchor)])
     picker = ROOT / "shell/plugins/image-picker/ImagePicker.qml"
     if picker.exists():
         adapt(picker, [
