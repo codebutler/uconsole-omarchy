@@ -109,6 +109,15 @@ passwd
 sudo passwd root
 ```
 
+The firewall is on from the first boot. It blocks incoming connections except SSH
+and LocalSend, Omarchy's file-sharing app. SSH allows a few new connections every
+30 seconds. If you do not need SSH, turn it off:
+
+```sh
+sudo systemctl disable --now sshd
+sudo ufw delete limit 22/tcp
+```
+
 Tailscale is installed without account state. To connect it and allow the
 desktop integration to manage it as the `alarm` user:
 

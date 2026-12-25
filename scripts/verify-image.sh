@@ -56,6 +56,11 @@ in_image systemctl is-enabled uconsole-power-policy.service >/dev/null
 in_image pacman -Q ttf-dejavu >/dev/null
 [[ -s "${mount_dir}/etc/pam.d/omarchy-lock-password" ]]
 [[ -x "${mount_dir}/usr/lib/omarchy-screensaver/omarchy-screensaver" ]]
+grep -q 'preauth silent deny=10 unlock_time=120' "${mount_dir}/etc/pam.d/system-auth"
+in_image systemctl is-enabled ufw.service >/dev/null
+grep -qx 'ENABLED=yes' "${mount_dir}/etc/ufw/ufw.conf"
+grep -qx 'DEFAULT_INPUT_POLICY="DROP"' "${mount_dir}/etc/default/ufw"
+grep -q -- '--dport 22 ' "${mount_dir}/etc/ufw/user.rules"
 [[ -x "${mount_dir}/usr/bin/uconsole-prepare-kernel-update" ]]
 [[ -f "${mount_dir}/usr/share/uconsole/kernel-package/PKGBUILD" ]]
 in_image grep -Fq '/usr/bin/uconsole-prepare-kernel-update' /usr/bin/omarchy-update-system-pkgs
