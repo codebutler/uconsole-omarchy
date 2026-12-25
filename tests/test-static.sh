@@ -28,6 +28,10 @@ grep -Fq '/updates/uconsole' "${modules}"
 grep -q 'linux-rpi-headers' "${modules}"
 grep -q 'UCONSOLE_KERNEL_BUILD_DIR' "${modules}"
 grep -q 'uconsole-initialize-login' scripts/customize.sh
+grep -q 'omarchy-apply-lock' scripts/customize.sh
+grep -q 'ufw limit 22/tcp' scripts/customize.sh
+grep -q 'for step in increase-lockout-limit firewall; do' scripts/customize.sh
+grep -qx 'omarchy-screensaver' config/omarchy/packages.txt
 grep -Fq 'tag = "-floating-window"' packages/uconsole-platform/rootfs/usr/share/uconsole/omarchy/looknfeel.lua
 grep -q 'uconsole-configure-omarchy-updates' packages/uconsole-platform/rootfs/usr/share/libalpm/hooks/95-uconsole-omarchy-updates.hook
 

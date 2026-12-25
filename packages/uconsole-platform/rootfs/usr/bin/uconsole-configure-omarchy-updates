@@ -2,6 +2,8 @@
 set -euo pipefail
 update_script=/usr/share/omarchy/bin/omarchy-update-system-pkgs
 [[ -f "${update_script}" ]] || exit 0
+# Omarchy 4.6 links this to /usr/bin; patch the real script, not the link.
+update_script="$(readlink -f "${update_script}")"
 grep -Fq '/usr/bin/uconsole-prepare-kernel-update' "${update_script}" && exit 0
 grep -qx 'set -e' "${update_script}" || {
   echo 'Omarchy update entry point changed; uConsole adapter needs review.' >&2

@@ -47,7 +47,7 @@ It refuses an unrecognized entry point instead of silently assuming integration
 still works. The pristine upstream command is saved under `/var/lib/uconsole`.
 
 `uconsole-configure-omarchy-display` similarly reapplies the bounded image-picker
-layout and smaller Foot screensaver font after package upgrades, retaining upstream
+layout, and the smaller Foot screensaver font where Omarchy still ships that file, after package upgrades, retaining upstream
 backups. It refuses unknown source layouts. The user look-and-feel template sizes
 floating dialogs relative to the logical monitor and keeps normal terminals tiled.
 Keep the bar's monitor scale unchanged when adjusting these content dimensions.
@@ -57,16 +57,21 @@ only the initramfs copy of Omarchy's current theme so its progress bar does not
 require a disk-unlock prompt. It uses Plymouth's estimated boot progress, not
 a timer pretending to measure completion. Unknown upstream script layouts fail
 the build. Colors, assets and password prompts remain upstream-owned.
-Plymouth exits with `--retain-splash` while preserving normal SDDM ordering;
-the greeter compositor disables its unused XWayland server. Retaining a frame
+Plymouth exits with `--retain-splash`, and greetd starts after it has quit. Retaining a frame
 does not guarantee a zero-black-frame transition when DRM ownership changes.
 
-The display adapter adds keyboard-accessible Restart/Shut down buttons to both
-Omarchy's packaged SDDM template and its installed theme. Updating the template
-preserves the controls across subsequent `omarchy-plymouth-set` theme refreshes;
-the package hook reapplies them after upgrades. Actions use SDDM's capability
-checks and require confirmation with Cancel focused by default. No suspend
-action is exposed. Do not invoke real power actions during UI tests.
+Login uses Omarchy's greetd setup. On first boot `uconsole-initialize-login` runs
+`omarchy-system-login alarm`, then points `/etc/greetd/config.toml` at
+`uconsole-greeter`. That wrapper runs Omarchy's own greeter with a Hyprland
+configuration that loads the upstream one and rotates and scales `DSI-1` and
+`DSI-2`. It depends on the paths under `/usr/share/omarchy/default/splash`, so
+check it when Omarchy changes its greeter.
+
+`uconsole-power-policy.service` reapplies the charging limit after boot, because
+the udev rule can run while the battery driver is still probing. Check
+`constant_charge_current` in `/sys/class/power_supply/axp20x-battery` after a
+reboot, not only after installing the package. chrony's NetworkManager dispatcher
+is installed as `20-chrony-onoffline`, so the clock syncs once Wi-Fi connects.
 
 Audio requires `pipewire-audio`, `pipewire-alsa`, `pipewire-pulse`, and WirePlumber,
 not just the base PipeWire daemon. The ALSA and Bluetooth SPA plugins live in
@@ -118,7 +123,9 @@ boot configuration change.
 
 ### CM4 (old and new panel batches where possible)
 
-- [ ] Plymouth hands off to scaled SDDM; Omarchy starts through UWSM.
+- [ ] `sudo ufw status` is active after a reboot, and SSH still connects.
+- [ ] Lock works from the menu and unlocks with the password; the screensaver starts.
+- [ ] Plymouth hands off to the scaled, landscape greetd login; Omarchy starts through UWSM.
 - [ ] DSI image is clean, landscape, and correctly scaled.
 - [ ] DRM/V3D acceleration and Vulkan Broadcom driver work.
 - [ ] AXP228 reports battery presence, charge percentage, health, voltage, and
@@ -159,11 +166,12 @@ Only after the CM4 checklist passes may an artifact be labeled
 ## Omarchy package delta
 
 `config/omarchy/packages.txt` starts from Omarchy's full aarch64 base list.
-Removed: `asdcontrol`, `bolt`, `dotnet-runtime`, `kernel-modules-hook`,
+Removed: `vi` (conflicts with `ex-vi-compat`), `asdcontrol`, `bolt`, `dotnet-runtime`, `kernel-modules-hook`,
 `obs-studio`, `obsidian`, `pinta`, `qemu-user-static-binfmt`, and
 `power-profiles-daemon`. Replacements: `wf-recorder` for GPU Screen Recorder and
 `neovim` for `nvim`. Added: `linux-rpi`, `vulkan-broadcom`, `upower`, `chrony`,
-`python-evdev`, `libgpiod`, `raspberrypi-utils`, and `tailscale`.
+`python-evdev`, `libgpiod`, `raspberrypi-utils`, and `tailscale`. The login
+manager is `greetd`, as in Omarchy 4.6.
 
 Rationale: remove x86-only, unsupported, heavyweight optional, and suspend/power
 daemon assumptions; retain the complete Omarchy shell; add Raspberry Pi graphics,

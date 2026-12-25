@@ -89,6 +89,7 @@ nss-mdns
 omacalc
 omacut
 omarchy-nvim
+omarchy-screensaver
 omawrite
 pacman-contrib
 pamixer
@@ -110,7 +111,7 @@ raspberrypi-utils
 ripgrep
 rtkit
 ruby
-sddm
+greetd
 slurp
 socat
 starship
@@ -136,7 +137,6 @@ unzip
 upower
 usage
 uwsm
-vi
 vulkan-broadcom
 wf-recorder
 whois

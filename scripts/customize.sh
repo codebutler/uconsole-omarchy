@@ -104,6 +104,15 @@ install -Dm0644 /usr/share/uconsole/omarchy/looknfeel.lua /home/alarm/.config/hy
 install -Dm0644 /usr/share/uconsole/omarchy/bindings-loader.lua /home/alarm/.config/hypr/bindings.lua
 chown -R alarm:alarm /home/alarm/.config
 uconsole-initialize-login
+# Without its PAM file the Omarchy lock screen refuses to lock.
+OMARCHY_PATH=/usr/share/omarchy OMARCHY_INSTALL_USER=alarm omarchy-apply-lock
+# Run the system setup steps from Omarchy's installer that apply to this image.
+# Allow SSH first: it is the way back in when the screen is unusable. The rules
+# load at first boot, not in the build container.
+ufw limit 22/tcp comment 'omarchy-sshd'
+for step in increase-lockout-limit firewall; do
+  OMARCHY_PATH=/usr/share/omarchy bash -euo pipefail "/usr/share/omarchy/install/config/${step}.sh"
+done
 uconsole-configure-omarchy-updates
 uconsole-configure-omarchy-display
 runuser -u alarm -- env HOME=/home/alarm USER=alarm OMARCHY_PATH=/usr/share/omarchy \
@@ -116,8 +125,11 @@ systemctl mask systemd-networkd.service systemd-networkd.socket \
   systemd-networkd-wait-online.service systemd-timesyncd.service
 systemctl enable NetworkManager.service NetworkManager-wait-online.service chronyd.service
 systemctl enable bluetooth.service cups.service avahi-daemon.service systemd-resolved.service
-systemctl enable sddm.service tailscaled.service
-systemctl enable uconsole-initialize-login.service
+systemctl enable greetd.service tailscaled.service
+systemctl enable uconsole-initialize-login.service uconsole-power-policy.service
+# Tell chronyd when the network comes up; the uConsole has no hardware clock.
+install -Dm0755 /usr/share/doc/chrony/examples/chrony.nm-dispatcher.onoffline \
+  /etc/NetworkManager/dispatcher.d/20-chrony-onoffline
 systemctl enable uconsole-resize-rootfs.service uconsole-speaker-amp.service \
   uconsole-wifi-watchdog.timer uconsole-gamepad-keys.service
 systemctl enable aiov2-rails-boot.service

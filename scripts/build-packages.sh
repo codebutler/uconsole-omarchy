@@ -25,7 +25,7 @@ for old_kernel in linux-aarch64 uboot-raspberrypi; do
   fi
 done
 "${PACMAN[@]}" -S --needed --noconfirm \
-  base-devel git dtc linux-rpi linux-rpi-headers gnupg imagemagick python papirus-icon-theme
+  base-devel git dtc linux-rpi linux-rpi-headers gnupg imagemagick python papirus-icon-theme ttf-dejavu
 
 id -u uconsole-build >/dev/null 2>&1 || useradd -m -s /bin/bash uconsole-build
 rm -rf "${BUILD_ROOT}"

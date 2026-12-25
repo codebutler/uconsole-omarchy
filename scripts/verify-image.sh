@@ -34,7 +34,7 @@ grep -q "PARTUUID=${boot_id}" "${mount_dir}/etc/fstab"
 
 in_image() { chroot "${mount_dir}" "$@"; }
 
-for pkg in linux-rpi uconsole-modules-linux-rpi uconsole-platform uconsole-aiov2-ctl openterfaceqt omarchy quickshell sddm uwsm pipewire-audio pipewire-alsa pipewire-pulse wireplumber rtkit xdg-desktop-portal-xapp; do
+for pkg in linux-rpi uconsole-modules-linux-rpi uconsole-platform uconsole-aiov2-ctl openterfaceqt omarchy quickshell greetd uwsm pipewire-audio pipewire-alsa pipewire-pulse wireplumber rtkit xdg-desktop-portal-xapp; do
   in_image pacman -Q "${pkg}" >/dev/null
 done
 in_image test -x /usr/bin/openterfaceQT
@@ -48,16 +48,27 @@ for pkg in linux-rpi-headers linux-aarch64 uboot-raspberrypi; do
     exit 1
   fi
 done
-grep -qx 'User=alarm' "${mount_dir}/var/lib/sddm/state.conf"
-grep -Fq 'id: powerConfirmation' "${mount_dir}/usr/share/sddm/themes/omarchy/Main.qml"
-grep -Fq 'id: powerConfirmation' "${mount_dir}/usr/share/omarchy/default/sddm/omarchy/Main.qml"
-[[ "$(stat -c %u "${mount_dir}/var/lib/sddm/state.conf")" == "$(in_image id -u sddm)" ]]
+grep -Fq '/usr/share/uconsole/omarchy/uconsole-greeter alarm' "${mount_dir}/etc/greetd/config.toml"
+[[ -x "${mount_dir}/usr/share/uconsole/omarchy/uconsole-greeter" ]]
+[[ -f "${mount_dir}/usr/share/uconsole/omarchy/uconsole-greeter.lua" ]]
+in_image systemctl is-enabled uconsole-power-policy.service >/dev/null
+[[ -x "${mount_dir}/etc/NetworkManager/dispatcher.d/20-chrony-onoffline" ]]
+in_image pacman -Q ttf-dejavu >/dev/null
+[[ -s "${mount_dir}/etc/pam.d/omarchy-lock-password" ]]
+[[ -x "${mount_dir}/usr/lib/omarchy-screensaver/omarchy-screensaver" ]]
+grep -q 'preauth silent deny=10 unlock_time=120' "${mount_dir}/etc/pam.d/system-auth"
+in_image systemctl is-enabled ufw.service >/dev/null
+grep -qx 'ENABLED=yes' "${mount_dir}/etc/ufw/ufw.conf"
+grep -qx 'DEFAULT_INPUT_POLICY="DROP"' "${mount_dir}/etc/default/ufw"
+grep -q -- '--dport 22 ' "${mount_dir}/etc/ufw/user.rules"
 [[ -x "${mount_dir}/usr/bin/uconsole-prepare-kernel-update" ]]
 [[ -f "${mount_dir}/usr/share/uconsole/kernel-package/PKGBUILD" ]]
-grep -Fq '/usr/bin/uconsole-prepare-kernel-update' "${mount_dir}/usr/share/omarchy/bin/omarchy-update-system-pkgs"
+in_image grep -Fq '/usr/bin/uconsole-prepare-kernel-update' /usr/bin/omarchy-update-system-pkgs
 grep -Fq 'tag = "-floating-window"' "${mount_dir}/home/alarm/.config/hypr/looknfeel.lua"
 grep -Fq 'panel.height -' "${mount_dir}/usr/share/omarchy/shell/plugins/image-picker/ImagePicker.qml"
-grep -Fq 'font=JetBrainsMono Nerd Font:size=10' "${mount_dir}/usr/share/omarchy/default/foot/screensaver.ini"
+# Omarchy 4.6 no longer ships a foot screensaver configuration.
+screensaver="${mount_dir}/usr/share/omarchy/default/foot/screensaver.ini"
+[[ ! -e "${screensaver}" ]] || grep -Fq 'font=JetBrainsMono Nerd Font:size=10' "${screensaver}"
 grep -qx 'uconsole' "${mount_dir}/home/alarm/.local/state/omarchy/current/theme.name"
 [[ -f "${mount_dir}/home/alarm/.local/state/omarchy/toggles/suspend-off" ]]
 grep -Fq '#ff6b1a' "${mount_dir}/home/alarm/.local/state/omarchy/current/theme/colors.toml"
@@ -66,7 +77,7 @@ in_image test -f /usr/share/icons/Papirus-Dark-Deeporange/48x48/places/folder.sv
 grep -qx 'CriticalPowerAction=PowerOff' "${mount_dir}/etc/UPower/UPower.conf.d/90-uconsole.conf"
 grep -Fq 'ATTR{constant_charge_current_max}="1500000", ATTR{constant_charge_current}="1500000"' "${mount_dir}/usr/lib/udev/rules.d/90-uconsole-charging.rules"
 grep -Fq 'org.freedesktop.impl.portal.Settings=xapp;gtk' "${mount_dir}/etc/xdg/xdg-desktop-portal/hyprland-portals.conf"
-grep -Fq '/usr/bin/uconsole-sync-gtk-theme' "${mount_dir}/usr/share/omarchy/bin/omarchy-theme-set-gnome"
+in_image grep -Fq '/usr/bin/uconsole-sync-gtk-theme' /usr/bin/omarchy-theme-set-gnome
 [[ -L "${mount_dir}/usr/lib/systemd/user/graphical-session.target.wants/uconsole-theme-sync.service" ]]
 grep -qx 'FONT=ter-128n' "${mount_dir}/etc/vconsole.conf"
 grep -Fq '/usr/share/uconsole/omarchy/bindings.lua' "${mount_dir}/home/alarm/.config/hypr/bindings.lua"
@@ -97,6 +108,7 @@ for required in panel-cwu50 ocp8178_bl i2c-bcm2708 i2c-gpio i2c-brcmstb axp20x-i
 done
 
 grep -Fq 'plymouth quit --retain-splash' "${mount_dir}/etc/systemd/system/plymouth-quit.service.d/retain-splash.conf"
+# shellcheck disable=SC2016  # expanded by the shell inside the image
 in_image bash -euc '
   check_dir=$(mktemp -d /tmp/uconsole-initramfs-check.XXXXXX)
   cd "$check_dir"

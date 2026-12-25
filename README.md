@@ -29,9 +29,12 @@ only after that exact artifact passes the CM4 checklist in [MAINTAINING.md](MAIN
 
 ## Build on macOS
 
-Docker Desktop or OrbStack is required. Nothing is installed on macOS:
+Docker Desktop or OrbStack is required. Nothing else is installed on macOS. An
+Apple silicon Mac runs the build natively. Leave about 40 GB of disk space free:
 
 ```sh
+git clone https://github.com/codebutler/uconsole-omarchy.git
+cd uconsole-omarchy
 ./scripts/build-in-docker.sh
 ```
 
@@ -51,12 +54,37 @@ It expands its root partition on first boot. Common overrides:
 IMG_SIZE=14G TIMEZONE=Europe/London UC_HOSTNAME=deck ./scripts/build-in-docker.sh
 ```
 
+| Option | Default | Use |
+|---|---|---|
+| `IMG_SIZE` | `12G` | Size of the image file |
+| `TIMEZONE` | `America/New_York` | Time zone of the installed system |
+| `LOCALE` | `en_US.UTF-8` | Language and formats |
+| `UC_HOSTNAME` | `uconsole` | Name on the network |
+| `UCONSOLE_BUILD_JOBS` | `2` | Parallel compile jobs for Openterface. Raise it if you have memory to spare |
+| `ALARM_MIRRORS` | none | Arch Linux ARM mirrors to try before the default one, separated by spaces |
+
+If downloads are slow or arrive incomplete, pick a nearby server from the
+[Arch Linux ARM mirror list](https://archlinuxarm.org/about/mirrors). The image
+keeps the mirrors you set:
+
+```sh
+ALARM_MIRRORS="http://de.mirror.archlinuxarm.org" UCONSOLE_BUILD_JOBS=8 ./scripts/build-in-docker.sh
+```
+
 Linux builders can run `sudo ./build.sh` directly with `sfdisk`, `losetup`,
 `dosfstools`, `e2fsprogs`, `bsdtar`, and an aarch64 execution environment.
 
 ## Flash
 
-Raspberry Pi Imager's **Use custom** action accepts the `.img`. On macOS:
+Check the image first, from the `out` folder:
+
+```sh
+shasum -a 256 -c uconsole-omarchy-universal-YYYYMMDD.img.sha256
+```
+
+Raspberry Pi Imager's **Use custom** action accepts the `.img`. To use the
+terminal on macOS instead, find the card's disk number with `diskutil list` and
+use it in place of `N`:
 
 ```sh
 diskutil list
@@ -81,6 +109,15 @@ passwd
 sudo passwd root
 ```
 
+The firewall is on from the first boot. It blocks incoming connections except SSH
+and LocalSend, Omarchy's file-sharing app. SSH allows a few new connections every
+30 seconds. If you do not need SSH, turn it off:
+
+```sh
+sudo systemctl disable --now sshd
+sudo ufw delete limit 22/tcp
+```
+
 Tailscale is installed without account state. To connect it and allow the
 desktop integration to manage it as the `alarm` user:
 
@@ -92,7 +129,7 @@ sudo tailscale set --operator=alarm
 ## What is integrated
 
 The base is Arch Linux ARM plus Omarchy's official `edge/aarch64` repository and
-upstream Quickshell. It uses SDDM, UWSM, Plymouth, a 1.6× rotated DSI output, and
+upstream Quickshell. It uses greetd, UWSM, Plymouth, a 1.6× rotated DSI output, and
 the scrolling Hyprland layout.
 
 The normal ALARM `linux-rpi` package supplies the 4K `kernel8.img`, firmware,
@@ -166,8 +203,9 @@ Suspend is hidden from the desktop power menu using Omarchy's native
 `suspend-off` toggle because the image has no tested suspend path. This only
 changes menu visibility; it does not disable systemd sleep commands.
 
-The battery udev rule sets total charge current and the driver ceiling to
-**1.5 A** at boot. This is below the Samsung INR18650-35E's 1.7 A standard and
+A battery udev rule sets total charge current and the driver ceiling to
+**1.5 A**, and `uconsole-power-policy.service` applies it again once the system is
+up, because the rule can run before the battery driver is ready. This is below the Samsung INR18650-35E's 1.7 A standard and
 2.0 A maximum per-cell charging rates, even with one cell installed. Other cell
 types require their own review. This setting does not certify cell condition,
 current accuracy, temperature protection or powered-off charging. See the

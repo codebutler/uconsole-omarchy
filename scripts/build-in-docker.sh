@@ -17,6 +17,8 @@ docker run --rm --privileged --platform linux/arm64 \
   -e UC_HOSTNAME="${UC_HOSTNAME:-uconsole}" \
   -e TIMEZONE="${TIMEZONE:-America/New_York}" \
   -e LOCALE="${LOCALE:-en_US.UTF-8}" \
+  -e ALARM_MIRRORS="${ALARM_MIRRORS:-}" \
+  -e UCONSOLE_BUILD_JOBS="${UCONSOLE_BUILD_JOBS:-2}" \
   ubuntu:24.04 bash -euc '
     apt-get update -qq
     apt-get install -y -qq curl wget libarchive-tools dosfstools e2fsprogs util-linux fdisk qemu-user-static
