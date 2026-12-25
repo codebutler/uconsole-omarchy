@@ -89,6 +89,7 @@ nss-mdns
 omacalc
 omacut
 omarchy-nvim
+omarchy-screensaver
 omawrite
 pacman-contrib
 pamixer

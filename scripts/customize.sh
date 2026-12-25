@@ -104,6 +104,8 @@ install -Dm0644 /usr/share/uconsole/omarchy/looknfeel.lua /home/alarm/.config/hy
 install -Dm0644 /usr/share/uconsole/omarchy/bindings-loader.lua /home/alarm/.config/hypr/bindings.lua
 chown -R alarm:alarm /home/alarm/.config
 uconsole-initialize-login
+# Without its PAM file the Omarchy lock screen refuses to lock.
+OMARCHY_PATH=/usr/share/omarchy OMARCHY_INSTALL_USER=alarm omarchy-apply-lock
 uconsole-configure-omarchy-updates
 uconsole-configure-omarchy-display
 runuser -u alarm -- env HOME=/home/alarm USER=alarm OMARCHY_PATH=/usr/share/omarchy \

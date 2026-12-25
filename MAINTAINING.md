@@ -123,6 +123,7 @@ boot configuration change.
 
 ### CM4 (old and new panel batches where possible)
 
+- [ ] Lock works from the menu and unlocks with the password; the screensaver starts.
 - [ ] Plymouth hands off to the scaled, landscape greetd login; Omarchy starts through UWSM.
 - [ ] DSI image is clean, landscape, and correctly scaled.
 - [ ] DRM/V3D acceleration and Vulkan Broadcom driver work.
